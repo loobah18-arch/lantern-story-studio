@@ -256,13 +256,13 @@ function buildBridgeTown(tex: TextureLibrary): WorldHandle {
     addInkOutline(lintel, 35, 0.26);
     tower.add(lintel);
 
-    // Balcony parapet rail for dramatic tower_balcony shot
-    const bRail = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.14, 0.18), ironMat);
-    bRail.position.set(0, 8.15, 1.05);
+    // Balcony parapet rail kept at waist height for clean tower_balcony shot
+    const bRail = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.12, 0.16), ironMat);
+    bRail.position.set(0, 7.62, 1.05);
     tower.add(bRail);
     for (let px = -3.8; px <= 3.8; px += 1.25) {
-      const bp = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.95, 0.1), ironMat);
-      bp.position.set(px, 7.68, 1.05);
+      const bp = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.56, 0.1), ironMat);
+      bp.position.set(px, 7.36, 1.05);
       tower.add(bp);
     }
     root.add(tower);
@@ -983,9 +983,10 @@ function buildHarborStreet(tex: TextureLibrary): WorldHandle {
     }
   }
 
+  // Rowboat floating cleanly alongside (parallel to) the wooden pier — zero clipping!
   const boat = makeRowboat(tex);
-  boat.position.set(9.1, -0.78, -0.9);
-  boat.rotation.y = 0.65;
+  boat.position.set(8.8, -0.82, -0.45);
+  boat.rotation.y = Math.PI / 2 - 0.12;
   root.add(boat);
 
   // Waterfront gabled cottages on left side
@@ -1071,16 +1072,16 @@ function buildHarborStreet(tex: TextureLibrary): WorldHandle {
     pt.position.set(13 + (i % 3) * 3.8, 0.2, -20 - i * 1.4);
     root.add(pt);
   }
-  // Smooth layered alpine mountain ridges with snow-capped summits (NO sharp grey pyramids!)
+  // Grounded smooth snow-capped mountain range (sunk firmly into sea — zero floating edges!)
   const mtnShaderMat = new THREE.ShaderMaterial({
     uniforms: {
-      uBase: { value: new THREE.Color(0x526478) },
-      uSnow: { value: new THREE.Color(0xecf2f8) },
+      uBase: { value: new THREE.Color(0x6d8096) },
+      uSnow: { value: new THREE.Color(0xedf3f9) },
     },
     vertexShader: `
       varying float vH;
       void main() {
-        vH = clamp((position.y - 2.0) / 14.0, 0.0, 1.0);
+        vH = clamp(position.y / 19.0, 0.0, 1.0);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
@@ -1089,27 +1090,24 @@ function buildHarborStreet(tex: TextureLibrary): WorldHandle {
       uniform vec3 uSnow;
       varying float vH;
       void main() {
-        vec3 c = mix(uBase, uSnow, smoothstep(0.32, 0.85, vH));
+        vec3 c = mix(uBase, uSnow, smoothstep(0.45, 0.88, vH));
         gl_FragColor = vec4(c, 1.0);
       }
     `,
   });
-  for (let i = 0; i < 6; i++) {
-    const geo = new THREE.SphereGeometry(22 + (i % 2) * 5, 22, 14);
-    const pos = geo.attributes.position;
-    for (let k = 0; k < pos.count; k++) {
-      const x = pos.getX(k);
-      const y = pos.getY(k);
-      const z = pos.getZ(k);
-      if (y > 0) {
-        const ridge = Math.sin(x * 0.14 + i) * 1.8 + Math.cos(z * 0.12 - i) * 1.2;
-        pos.setY(k, y * 0.72 + ridge);
-      }
-    }
-    geo.computeVertexNormals();
+  const mtnSpecs: [number, number, number, number][] = [
+    [-26, -58, 22, 19],
+    [-4, -64, 26, 22],
+    [18, -56, 24, 17],
+    [40, -62, 27, 21],
+    [62, -58, 22, 18],
+  ];
+  for (const [mx, mz, mr, mh] of mtnSpecs) {
+    const geo = new THREE.CylinderGeometry(mr * 0.18, mr, mh, 24, 1, false);
+    geo.translate(0, mh * 0.5 - 2.0, 0);
     const mtn = new THREE.Mesh(geo, mtnShaderMat);
-    mtn.scale.set(1.5, 0.95 + (i % 2) * 0.25, 0.75);
-    mtn.position.set(-22 + i * 20, -2.5, -56 - (i % 2) * 11);
+    mtn.scale.set(1.25, 1.0, 0.65);
+    mtn.position.set(mx, 0, mz);
     root.add(mtn);
   }
 
