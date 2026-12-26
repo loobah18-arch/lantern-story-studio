@@ -67,7 +67,7 @@ export class StudioEngine {
       this.scene.add(wh.root);
     }
 
-    this.fx = new FxSystem();
+    this.fx = new FxSystem(this.tex);
     this.scene.add(this.fx.group);
     this.captions = new CaptionRenderer();
   }

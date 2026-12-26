@@ -186,11 +186,11 @@ function buildBridgeTown(tex: TextureLibrary): WorldHandle {
   addInkOutline(deck, 38, 0.24);
   root.add(deck);
 
-  // Glossy rain puddles on wooden deck
-  const puddle1 = createReflectiveWater(1.75, 2.3, tex, 0x5c7f99, 0.72);
+  // Organic feathered reflective rain puddles on wooden deck (NO sharp rectangular edges!)
+  const puddle1 = createReflectiveWater(2.1, 2.7, tex, 0x5c7f99, 0.72, tex.puddleMask);
   puddle1.mesh.position.set(-1.3, 0.015, 4.2);
   root.add(puddle1.mesh);
-  const puddle2 = createReflectiveWater(1.4, 1.9, tex, 0x5c7f99, 0.68);
+  const puddle2 = createReflectiveWater(1.75, 2.25, tex, 0x5c7f99, 0.68, tex.puddleMask);
   puddle2.mesh.position.set(1.5, 0.015, -3.5);
   root.add(puddle2.mesh);
 
@@ -463,11 +463,11 @@ function buildBridgeTown(tex: TextureLibrary): WorldHandle {
     hill.position.set(-48 + i * 24, -4, -62 - (i % 2) * 10);
     root.add(hill);
   }
-  const spire = new THREE.Mesh(new THREE.ConeGeometry(1.6, 14, 6), new THREE.MeshLambertMaterial({ color: 0x454e5d }));
-  spire.position.set(0.8, 12.5, -40);
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(1.5, 13.5, 6), new THREE.MeshLambertMaterial({ color: 0x454e5d }));
+  spire.position.set(6.8, 13.2, -46);
   root.add(spire);
-  const spireBase = new THREE.Mesh(new THREE.BoxGeometry(3.4, 10, 3.4), stoneMat);
-  spireBase.position.set(0.8, 3, -40);
+  const spireBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 9.5, 3.2), stoneMat);
+  spireBase.position.set(6.8, 3.8, -46);
   root.add(spireBase);
 
   const smoke = makeSmokePuffs(14, smokeAnchors);
@@ -517,26 +517,52 @@ function buildForestTrail(tex: TextureLibrary): WorldHandle {
   ground.receiveShadow = true;
   root.add(ground);
 
-  // Winding dirt & stepping-stone trail
+  // Smooth continuous winding dirt trail ribbon (NO blocky overlapping rectangles!)
   const dirtMat = new THREE.MeshStandardMaterial({
     map: tex.forestDirt.map,
     bumpMap: tex.forestDirt.bumpMap,
     bumpScale: 0.08,
     roughness: 0.92,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
   });
-  const pathPts: THREE.Vector3[] = [];
-  for (let z = -22; z <= 22; z += 2) {
-    pathPts.push(new THREE.Vector3(Math.sin(z * 0.14) * 1.9, 0.02, z));
+  const segs = 44;
+  const hw = 1.65;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i <= segs; i++) {
+    const f = i / segs;
+    const z = -22 + f * 44;
+    const cx = Math.sin(z * 0.14) * 1.9;
+    const dx = Math.cos(z * 0.14) * 1.9 * 0.14;
+    const len = Math.hypot(dx, 1);
+    const nx = 1 / len;
+    const nz = -dx / len;
+    positions.push(cx - nx * hw, 0.02, z - nz * hw);
+    positions.push(cx + nx * hw, 0.02, z + nz * hw);
+    uvs.push(0, f * 8, 1, f * 8);
+    if (i < segs) {
+      const a = i * 2;
+      indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
   }
-  for (let i = 0; i < pathPts.length - 1; i++) {
-    const p0 = pathPts[i];
-    const p1 = pathPts[i + 1];
-    const seg = new THREE.Mesh(new THREE.PlaneGeometry(2.85, 2.35), dirtMat);
-    seg.rotation.x = -Math.PI / 2;
-    seg.rotation.z = -Math.atan2(p1.x - p0.x, p1.z - p0.z);
-    seg.position.set((p0.x + p1.x) / 2, 0.02, (p0.z + p1.z) / 2);
-    seg.receiveShadow = true;
-    root.add(seg);
+  const pathGeo = new THREE.BufferGeometry();
+  pathGeo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  pathGeo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  pathGeo.setIndex(indices);
+  pathGeo.computeVertexNormals();
+  const pathMesh = new THREE.Mesh(pathGeo, dirtMat);
+  pathMesh.receiveShadow = true;
+  root.add(pathMesh);
+  // Scattered mossy stepping stones along the trail
+  for (let i = 0; i < 8; i++) {
+    const sz = -10 + i * 3.1;
+    const sx = Math.sin(sz * 0.14) * 1.9 + (i % 2 === 0 ? -0.35 : 0.35);
+    const st = makeBoulder(tex, 0.34, 920 + i);
+    st.scale.set(1.25, 0.2, 0.95);
+    st.position.set(sx, 0.015, sz);
+    root.add(st);
   }
 
   // Reflective forest pond
@@ -726,17 +752,33 @@ function buildCozyRoom(tex: TextureLibrary): WorldHandle {
   mH.position.set(0, 3.15, -4.68);
   root.add(mV, mH);
 
-  // Swaying linen curtains
-  const curtainMat = new THREE.MeshStandardMaterial({ color: 0xf2e4cc, roughness: 0.92, side: THREE.DoubleSide });
+  // Pleated painted linen curtains with subtle wave folds
+  const curtainMat = new THREE.MeshStandardMaterial({
+    map: tex.curtain,
+    roughness: 0.92,
+    side: THREE.DoubleSide,
+  });
   const curtains: THREE.Mesh[] = [];
-  for (const sx of [-1.75, 1.75]) {
-    const cur = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 3.3, 4, 4), curtainMat);
+  for (const sx of [-1.78, 1.78]) {
+    const cGeo = new THREE.PlaneGeometry(1.08, 3.35, 10, 8);
+    const cp = cGeo.attributes.position;
+    for (let i = 0; i < cp.count; i++) {
+      cp.setZ(i, Math.sin(cp.getX(i) * 11.5) * 0.055);
+    }
+    cGeo.computeVertexNormals();
+    const cur = new THREE.Mesh(cGeo, curtainMat);
     cur.position.set(sx, 2.95, -4.55);
+    cur.castShadow = true;
     root.add(cur);
     curtains.push(cur);
   }
+  // Wooden curtain rod above window
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 4.9, 8), timberMat);
+  rod.rotation.z = Math.PI / 2;
+  rod.position.set(0, 4.66, -4.48);
+  root.add(rod);
 
-  // Stone hearth fireplace on left wall with flickering flame + warm point light!
+  // Stone hearth fireplace on left wall with logs, glowing embers, multi-tongue flames & mantle candlesticks!
   const stoneMat = new THREE.MeshStandardMaterial({ map: tex.stoneBlock.map, bumpMap: tex.stoneBlock.bumpMap, bumpScale: 0.08, roughness: 0.9 });
   const hearth = new THREE.Group();
   hearth.position.set(-4.85, 0, -0.4);
@@ -745,18 +787,57 @@ function buildCozyRoom(tex: TextureLibrary): WorldHandle {
   chimBox.castShadow = true;
   addInkOutline(chimBox, 35, 0.25);
   hearth.add(chimBox);
-  const firebox = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.15, 1.45), new THREE.MeshBasicMaterial({ color: 0x1e1410 }));
-  firebox.position.set(0.42, 0.65, 0);
+  const firebox = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.24, 1.52), new THREE.MeshBasicMaterial({ color: 0x1a100c }));
+  firebox.position.set(0.42, 0.68, 0);
   hearth.add(firebox);
-  const mantle = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.18, 3.2), timberMat);
-  mantle.position.set(0.15, 1.82, 0);
+  const hearthSlab = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.14, 3.0), stoneMat);
+  hearthSlab.position.set(0.28, 0.07, 0);
+  hearth.add(hearthSlab);
+  const mantle = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.18, 3.2), timberMat);
+  mantle.position.set(0.16, 1.82, 0);
   hearth.add(mantle);
-
-  const flameMat = new THREE.MeshBasicMaterial({ color: 0xff9d36 });
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.72, 7), flameMat);
-  flame.position.set(0.62, 0.56, 0);
+  // Mantle brass candlesticks + soft glow
+  for (const cz of [-0.95, 0.95]) {
+    const cs = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0xd4a446, metalness: 0.7, roughness: 0.35 }));
+    cs.position.set(0.45, 2.05, cz);
+    const cw = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0xf7efe0 }));
+    cw.position.set(0.45, 2.28, cz);
+    const cf = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffd068 }));
+    cf.position.set(0.45, 2.43, cz);
+    hearth.add(cs, cw, cf);
+  }
+  // Stacked firewood logs + glowing coal bed
+  const logMat = new THREE.MeshStandardMaterial({ map: tex.bark.map, color: 0x4d3020, roughness: 0.95 });
+  for (const [lz, rx] of [[-0.22, 0.2], [0.22, -0.25], [0.0, 0.08]] as [number, number][]) {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.95, 8), logMat);
+    log.rotation.x = Math.PI / 2 + rx;
+    log.rotation.z = 0.25;
+    log.position.set(0.68, 0.24, lz);
+    hearth.add(log);
+  }
+  const embers = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.12, 1.02), new THREE.MeshBasicMaterial({ color: 0xd94b1e }));
+  embers.position.set(0.65, 0.18, 0);
+  hearth.add(embers);
+  // Layered multi-tongue animated flames (outer orange + mid amber + bright core!)
+  const flame = new THREE.Group();
+  flame.position.set(0.72, 0.28, 0);
+  const fOuter = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.85, 8), new THREE.MeshBasicMaterial({ color: 0xf25c24, transparent: true, opacity: 0.92 }));
+  fOuter.position.set(0, 0.36, 0);
+  const fMid = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.65, 8), new THREE.MeshBasicMaterial({ color: 0xffa630 }));
+  fMid.position.set(0.04, 0.28, -0.14);
+  const fMid2 = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.56, 8), new THREE.MeshBasicMaterial({ color: 0xffa630 }));
+  fMid2.position.set(0.04, 0.24, 0.18);
+  const fCore = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xfff0a8 }));
+  fCore.position.set(0.07, 0.2, 0);
+  flame.add(fOuter, fMid, fMid2, fCore);
   hearth.add(flame);
-  const fireLight = new THREE.PointLight(0xff9b40, 7.2, 13, 1.6);
+  const fireHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex.softGlow, color: 0xff9d36, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  fireHalo.position.set(0.95, 0.72, 0);
+  fireHalo.scale.set(2.4, 1.9, 1);
+  hearth.add(fireHalo);
+  const fireLight = new THREE.PointLight(0xff9b40, 8.2, 13, 1.5);
   fireLight.position.set(1.25, 1.25, 0);
   hearth.add(fireLight);
   root.add(hearth);
@@ -868,9 +949,9 @@ function buildHarborStreet(tex: TextureLibrary): WorldHandle {
   street.receiveShadow = true;
   root.add(street);
 
-  // Thin reflective wet puddle sheen along curb
-  const puddle = createReflectiveWater(3.8, 12.0, tex, 0x526e84, 0.65);
-  puddle.mesh.position.set(1.2, 0.015, 1.0);
+  // Feathered wet puddle sheen along curb (NO sharp blue rectangle!)
+  const puddle = createReflectiveWater(4.6, 13.5, tex, 0x526e84, 0.72, tex.puddleMask);
+  puddle.mesh.position.set(1.1, 0.015, 1.2);
   root.add(puddle.mesh);
 
   // Sea wall curb & mooring bollards
@@ -903,8 +984,8 @@ function buildHarborStreet(tex: TextureLibrary): WorldHandle {
   }
 
   const boat = makeRowboat(tex);
-  boat.position.set(11.2, -0.82, 2.0);
-  boat.rotation.y = 0.42;
+  boat.position.set(9.1, -0.78, -0.9);
+  boat.rotation.y = 0.65;
   root.add(boat);
 
   // Waterfront gabled cottages on left side
@@ -990,10 +1071,45 @@ function buildHarborStreet(tex: TextureLibrary): WorldHandle {
     pt.position.set(13 + (i % 3) * 3.8, 0.2, -20 - i * 1.4);
     root.add(pt);
   }
-  const mtnMat = new THREE.MeshLambertMaterial({ color: 0x8ea0b5 });
-  for (let i = 0; i < 5; i++) {
-    const mtn = new THREE.Mesh(new THREE.ConeGeometry(16 + i * 2, 22 + (i % 2) * 9, 6), mtnMat);
-    mtn.position.set(-14 + i * 19, 6, -54 - (i % 2) * 10);
+  // Smooth layered alpine mountain ridges with snow-capped summits (NO sharp grey pyramids!)
+  const mtnShaderMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uBase: { value: new THREE.Color(0x526478) },
+      uSnow: { value: new THREE.Color(0xecf2f8) },
+    },
+    vertexShader: `
+      varying float vH;
+      void main() {
+        vH = clamp((position.y - 2.0) / 14.0, 0.0, 1.0);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uBase;
+      uniform vec3 uSnow;
+      varying float vH;
+      void main() {
+        vec3 c = mix(uBase, uSnow, smoothstep(0.32, 0.85, vH));
+        gl_FragColor = vec4(c, 1.0);
+      }
+    `,
+  });
+  for (let i = 0; i < 6; i++) {
+    const geo = new THREE.SphereGeometry(22 + (i % 2) * 5, 22, 14);
+    const pos = geo.attributes.position;
+    for (let k = 0; k < pos.count; k++) {
+      const x = pos.getX(k);
+      const y = pos.getY(k);
+      const z = pos.getZ(k);
+      if (y > 0) {
+        const ridge = Math.sin(x * 0.14 + i) * 1.8 + Math.cos(z * 0.12 - i) * 1.2;
+        pos.setY(k, y * 0.72 + ridge);
+      }
+    }
+    geo.computeVertexNormals();
+    const mtn = new THREE.Mesh(geo, mtnShaderMat);
+    mtn.scale.set(1.5, 0.95 + (i % 2) * 0.25, 0.75);
+    mtn.position.set(-22 + i * 20, -2.5, -56 - (i % 2) * 11);
     root.add(mtn);
   }
 

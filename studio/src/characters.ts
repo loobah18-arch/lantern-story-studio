@@ -178,36 +178,36 @@ function drawProp(ctx: CanvasRenderingContext2D, prop: PropId, x: number, y: num
     }
     case "umbrella": {
       if (isOpen) {
-        // Pole
+        // Taller pole so the arched red canopy floats cleanly ABOVE the hat and eyes!
         ctx.strokeStyle = "#4d3524";
-        ctx.lineWidth = 7;
+        ctx.lineWidth = 7.5;
         ctx.beginPath();
-        ctx.moveTo(0, 12);
-        ctx.lineTo(0, -148);
+        ctx.moveTo(0, 14);
+        ctx.lineTo(0, -238);
         ctx.stroke();
         // Hook handle
         ctx.beginPath();
-        ctx.arc(-8, 12, 8, 0, Math.PI);
+        ctx.arc(-8, 14, 8, 0, Math.PI);
         ctx.stroke();
-        // Arched red canopy
+        // Arched red canopy well above head
         ctx.fillStyle = "#c93838";
         ctx.strokeStyle = ink;
         ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.moveTo(-116, -110);
-        ctx.quadraticCurveTo(0, -220, 116, -110);
-        ctx.quadraticCurveTo(78, -124, 38, -110);
-        ctx.quadraticCurveTo(0, -126, -38, -110);
-        ctx.quadraticCurveTo(-78, -124, -116, -110);
+        ctx.moveTo(-124, -196);
+        ctx.quadraticCurveTo(0, -304, 124, -196);
+        ctx.quadraticCurveTo(82, -210, 40, -196);
+        ctx.quadraticCurveTo(0, -212, -40, -196);
+        ctx.quadraticCurveTo(-82, -210, -124, -196);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
         // Highlight ribs
-        ctx.strokeStyle = "rgba(255,215,205,0.45)";
+        ctx.strokeStyle = "rgba(255,215,205,0.48)";
         ctx.lineWidth = 3.5;
         ctx.beginPath();
-        ctx.moveTo(0, -162);
-        ctx.quadraticCurveTo(-48, -145, -76, -116);
+        ctx.moveTo(0, -248);
+        ctx.quadraticCurveTo(-50, -230, -82, -202);
         ctx.stroke();
       }
       break;
@@ -905,17 +905,17 @@ export function drawCharacter(ctx: CanvasRenderingContext2D, look: CharacterLook
   drawBoot(ctx, legL.footX, legL.footY, legL.ang, look.boots, 1.0);
   drawBoot(ctx, legR.footX, legR.footY, legR.ang, look.boots, 1.0);
 
-  // 2) Flowing coat-tail / scarf tail behind torso
-  if (look.scarfTail) {
-    const sway = Math.sin(t * 3.4) * 16 + (action === "run" ? -34 : 0);
+  // 2) Flowing scarf tail tucked gently behind neck/shoulders (only for coats/sweaters)
+  if (look.scarfTail && look.outfit !== "dress") {
+    const sway = Math.sin(t * 3.1) * 10 + (action === "run" ? -28 : 0);
     ctx.fillStyle = look.scarf || look.accent;
     ctx.strokeStyle = ink;
-    ctx.lineWidth = 4.2;
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(-22, -torsoH + 14);
-    ctx.quadraticCurveTo(-torsoW * 0.78 + sway * 0.5, -torsoH * 0.65, -torsoW * 0.92 + sway, -torsoH * 0.14);
-    ctx.lineTo(-torsoW * 0.7 + sway, -torsoH * 0.08);
-    ctx.quadraticCurveTo(-torsoW * 0.52 + sway * 0.4, -torsoH * 0.52, -6, -torsoH + 22);
+    ctx.moveTo(-24, -torsoH + 14);
+    ctx.quadraticCurveTo(-torsoW * 0.62 + sway * 0.4, -torsoH * 0.6, -torsoW * 0.68 + sway, -torsoH * 0.16);
+    ctx.lineTo(-torsoW * 0.5 + sway, -torsoH * 0.12);
+    ctx.quadraticCurveTo(-torsoW * 0.42 + sway * 0.35, -torsoH * 0.5, -10, -torsoH + 20);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();

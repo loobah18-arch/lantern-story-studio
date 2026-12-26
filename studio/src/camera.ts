@@ -65,10 +65,11 @@ export function planShot(seg: SegmentTiming, u: number, t: number): ShotPlan {
       fov = 48;
       break;
     case "duo_bridge":
-      camPos = [lerp(-0.9, 0.7, e) + brX, 1.9 + brY, lerp(6.8, 5.7, e)];
-      lookAt = [0, 1.32, 1.5];
-      hero = { visible: true, x: -0.88, y: 0, z: 1.8, facing: 1 };
-      partner = { visible: true, x: 0.92, y: 0, z: 1.65, facing: -1 };
+      camPos = [lerp(-0.7, 0.5, e) + brX, 2.0 + brY, lerp(9.2, 8.2, e)];
+      lookAt = [0, 1.38, 1.7];
+      hero = { visible: true, x: -0.78, y: 0, z: 1.8, facing: 1 };
+      partner = { visible: true, x: 0.82, y: 0, z: 1.65, facing: -1 };
+      fov = 46;
       break;
     case "hero_cu":
       camPos = [-0.55 + brX * 0.5, 1.72 + brY * 0.5, lerp(4.6, 3.8, e)];
@@ -99,9 +100,9 @@ export function planShot(seg: SegmentTiming, u: number, t: number): ShotPlan {
       fov = 40;
       break;
     case "swing_park":
-      camPos = [lerp(-1.2, -2.1, e), 1.9 + brY, lerp(23.2, 22.0, e)];
-      lookAt = [-5.2, 1.5, 17.5];
-      hero = { visible: true, x: -3.6, y: 0, z: 18.2, facing: -1, actionOverride: "wave" };
+      camPos = [lerp(-2.2, -3.0, e), 1.95 + brY, lerp(24.6, 23.6, e)];
+      lookAt = [-4.9, 1.45, 17.6];
+      hero = { visible: true, x: -3.4, y: 0, z: 18.0, facing: -1, actionOverride: "wave" };
       partner = { visible: true, x: -5.2, y: 0.42, z: 17.5 + Math.sin(t * 2.2) * 0.55, facing: 1, actionOverride: "cheer" };
       fov = 46;
       break;
@@ -123,18 +124,19 @@ export function planShot(seg: SegmentTiming, u: number, t: number): ShotPlan {
       climaxGlow = true;
       break;
     case "tower_balcony":
-      camPos = [lerp(-1.6, 1.2, e), 8.2 + brY, lerp(-8.8, -9.8, e)];
-      lookAt = [0, 7.6, -13.9];
+      camPos = [lerp(-1.4, 1.1, e), 8.95 + brY, lerp(-8.4, -9.2, e)];
+      lookAt = [0, 7.9, -13.9];
       hero = actor === "hero" ? { visible: true, x: 0, y: 7.25, z: -13.8, facing: 1 } : hide;
       partner = actor === "partner" ? { visible: true, x: 0, y: 7.25, z: -13.8, facing: 1 } : hide;
       third = actor === "third" ? { visible: true, x: 0, y: 7.25, z: -13.8, facing: 1 } : hide;
       break;
     case "river_view":
-      camPos = [lerp(-4.8, 4.2, e), 2.8 + brY, 4.6];
-      lookAt = [0, -2.5, -1.5];
-      hero = { visible: true, x: -1.6, y: 0, z: 2.2, facing: 1 };
-      partner = { visible: true, x: 1.2, y: 0, z: 2.2, facing: -1 };
-      fov = 50;
+      // Framed cleanly over the side railing looking down across the shimmering blue river & paper boats
+      camPos = [lerp(-4.6, -2.8, e), 3.3 + brY, 8.6];
+      lookAt = [0.6, -1.8, -0.5];
+      hero = { visible: true, x: -1.1, y: 0, z: 2.2, facing: 1 };
+      partner = { visible: true, x: 0.9, y: 0, z: 2.0, facing: -1 };
+      fov = 48;
       break;
     case "town_square":
       camPos = [lerp(-3.5, 2.5, e), 3.1 + brY, 26.5];
@@ -246,10 +248,10 @@ export function planShot(seg: SegmentTiming, u: number, t: number): ShotPlan {
       break;
     }
     case "pier_boat":
-      camPos = [lerp(1.2, 2.8, e), 2.15 + brY, lerp(5.4, 3.8, e)];
-      lookAt = [8.4, 0.6, -2.5];
-      hero = { visible: true, x: 5.4, y: 0, z: -3.7, facing: 1 };
-      partner = { visible: true, x: 6.9, y: 0, z: -4.2, facing: -1 };
+      camPos = [lerp(2.4, 3.6, e), 2.5 + brY, lerp(7.8, 6.6, e)];
+      lookAt = [7.4, 1.2, -3.5];
+      hero = { visible: true, x: 5.5, y: 0, z: -3.5, facing: 1 };
+      partner = { visible: true, x: 7.4, y: 0, z: -3.8, facing: -1 };
       fov = 48;
       break;
     case "lighthouse_view":

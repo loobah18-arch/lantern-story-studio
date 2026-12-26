@@ -173,7 +173,7 @@ export interface EnvRig {
   hemiLight: THREE.HemisphereLight;
   rimLight: THREE.DirectionalLight;
   cloudsGroup: THREE.Group;
-  cloudMats: THREE.MeshLambertMaterial[];
+  cloudMats: THREE.MeshBasicMaterial[];
   sunbeams: THREE.Mesh[];
   fog: THREE.FogExp2;
   applyPreset: (lightId: LightId, weather: WeatherId, t: number, flashBoost?: number) => void;
@@ -250,53 +250,92 @@ export function createEnvironment(scene: THREE.Scene, tex: TextureLibrary): EnvR
   rimLight.position.set(-18, 12, -20);
   scene.add(rimLight);
 
-  // Soft layered painted clouds drifting across sky
+  // Soft layered painted clouds drifting across sky (single soft-alpha canvas puff avoids sphere rings!)
   const cloudsGroup = new THREE.Group();
-  const cloudMats: THREE.MeshLambertMaterial[] = [];
+  const cloudMats: THREE.MeshBasicMaterial[] = [];
+  const cc = document.createElement("canvas");
+  cc.width = 256;
+  cc.height = 128;
+  const cctx = cc.getContext("2d")!;
+  cctx.clearRect(0, 0, 256, 128);
+  const puffPos = [
+    [68, 78, 38],
+    [108, 56, 46],
+    [152, 62, 42],
+    [190, 80, 34],
+    [128, 86, 44],
+  ];
+  for (const [px, py, pr] of puffPos) {
+    const g = cctx.createRadialGradient(px, py - 8, pr * 0.15, px, py, pr);
+    g.addColorStop(0, "rgba(255,255,255,0.95)");
+    g.addColorStop(0.65, "rgba(246,248,252,0.72)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    cctx.fillStyle = g;
+    cctx.beginPath();
+    cctx.arc(px, py, pr, 0, Math.PI * 2);
+    cctx.fill();
+  }
+  const cloudTex = new THREE.CanvasTexture(cc);
+  cloudTex.colorSpace = THREE.SRGBColorSpace;
   const rng = mulberry32(4242);
-  for (let i = 0; i < 16; i++) {
-    const cg = new THREE.Group();
-    const mat = new THREE.MeshLambertMaterial({
+  for (let i = 0; i < 14; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      map: cloudTex,
       color: 0xffffff,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.72,
       depthWrite: false,
+      side: THREE.DoubleSide,
     });
     cloudMats.push(mat);
-    const puffs = 3 + Math.floor(rng() * 3);
-    for (let p = 0; p < puffs; p++) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(2.8 + rng() * 2.4, 12, 10), mat);
-      m.position.set((p - puffs / 2) * 3.1, (rng() - 0.5) * 1.1, (rng() - 0.5) * 1.8);
-      m.scale.set(1.4, 0.55 + rng() * 0.25, 0.85);
-      cg.add(m);
-    }
-    const ang = (i / 16) * Math.PI * 2 + rng() * 0.25;
-    const rad = 48 + rng() * 36;
-    cg.position.set(Math.cos(ang) * rad, 22 + rng() * 14, Math.sin(ang) * rad);
-    cg.userData.baseX = cg.position.x;
-    cg.userData.baseZ = cg.position.z;
-    cg.userData.speed = 0.35 + rng() * 0.4;
-    cg.userData.phase = rng() * 100;
-    cloudsGroup.add(cg);
+    const w = 18 + rng() * 14;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.5), mat);
+    const ang = (i / 14) * Math.PI * 2 + rng() * 0.25;
+    const rad = 54 + rng() * 32;
+    m.position.set(Math.cos(ang) * rad, 22 + rng() * 14, Math.sin(ang) * rad);
+    m.lookAt(0, 18, 0);
+    m.userData.baseX = m.position.x;
+    m.userData.speed = 0.35 + rng() * 0.4;
+    m.userData.phase = rng() * 100;
+    cloudsGroup.add(m);
   }
   scene.add(cloudsGroup);
 
-  // Volumetric sunbeam cones (used warmly in sunrise, golden, morning, forest_trail)
+  // Soft volumetric sunbeam sheets (custom feathered fade — ZERO hard diagonal cone lines!)
   const sunbeams: THREE.Mesh[] = [];
-  const beamGeo = new THREE.ConeGeometry(4.6, 26, 16, 1, true);
+  const beamGeo = new THREE.PlaneGeometry(8.5, 28);
   for (let i = 0; i < 3; i++) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0xffe4aa,
+    const mat = new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.14,
+      depthWrite: false,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
-      depthWrite: false,
-      map: tex.softGlow,
+      uniforms: {
+        uColor: { value: new THREE.Color(0xffe4aa) },
+        uOpacity: { value: 0.14 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          float edgeX = smoothstep(0.0, 0.42, vUv.x) * smoothstep(1.0, 0.58, vUv.x);
+          float fadeY = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.12, vUv.y);
+          float a = pow(edgeX, 1.8) * fadeY * uOpacity;
+          gl_FragColor = vec4(uColor, a);
+        }
+      `,
     });
     const bm = new THREE.Mesh(beamGeo, mat);
-    bm.position.set(-4 + i * 4.5, 9, -6 - i * 4);
-    bm.rotation.set(0.32, 0.15 * i, -0.35);
+    bm.position.set(-4.5 + i * 4.5, 10, -8 - i * 4);
+    bm.rotation.set(0.18, 0.08 * i, -0.32);
     bm.visible = false;
     scene.add(bm);
     sunbeams.push(bm);
@@ -348,11 +387,11 @@ export function createEnvironment(scene: THREE.Scene, tex: TextureLibrary): EnvR
 
       for (let i = 0; i < sunbeams.length; i++) {
         const bm = sunbeams[i];
-        const mat = bm.material as THREE.MeshBasicMaterial;
+        const mat = bm.material as THREE.ShaderMaterial;
         const show = p.sunbeamOpacity > 0.05 && weather !== "rain" && weather !== "fog";
         bm.visible = show;
-        mat.opacity = p.sunbeamOpacity * (0.78 + 0.22 * Math.sin(t * 0.65 + i * 1.9));
-        mat.color.setHex(lightId === "sunrise" || lightId === "golden" ? 0xffd584 : 0xfff0cc);
+        mat.uniforms.uOpacity.value = p.sunbeamOpacity * 0.68 * (0.78 + 0.22 * Math.sin(t * 0.65 + i * 1.9));
+        mat.uniforms.uColor.value.setHex(lightId === "sunrise" || lightId === "golden" ? 0xffd584 : 0xfff0cc);
       }
     },
     updateCloudsAndBeams(t) {
@@ -372,7 +411,8 @@ export function createReflectiveWater(
   depth: number,
   tex: TextureLibrary,
   tintHex = 0x3b7ca1,
-  opacity = 0.88
+  opacity = 0.88,
+  alphaMask?: THREE.CanvasTexture
 ): { mesh: THREE.Mesh; update: (t: number, preset: LightPreset) => void } {
   const geo = new THREE.PlaneGeometry(width, depth, 24, 24);
   geo.rotateX(-Math.PI / 2);
@@ -389,7 +429,9 @@ export function createReflectiveWater(
     clearcoatRoughness: 0.08,
     bumpMap: bump,
     bumpScale: 0.045,
-    transparent: opacity < 1,
+    alphaMap: alphaMask || null,
+    transparent: Boolean(alphaMask) || opacity < 1,
+    depthWrite: !alphaMask,
     opacity,
   });
   const mesh = new THREE.Mesh(geo, mat);
