@@ -120,37 +120,38 @@ export function makePineTree(
 
   const foliage = new THREE.Group();
   const boughMat = new THREE.MeshLambertMaterial({
-    map: tex.pineBough,
-    color: snowy ? 0xd2e4e0 : 0xffffff,
-    alphaTest: 0.3,
+    map: snowy ? tex.pineBoughSnow : tex.pineBough,
+    color: 0xffffff,
+    alphaTest: 0.25,
     side: THREE.DoubleSide,
   });
-  const snowMat = new THREE.MeshStandardMaterial({ color: 0xecf4fc, roughness: 0.7 });
 
-  const tiers = 5;
+  // 7 fuller overlapping tiers covering the trunk right up to the tip!
+  const tiers = 7;
   for (let t = 0; t < tiers; t++) {
     const frac = t / (tiers - 1);
-    const y = h * (0.28 + frac * 0.62);
-    const rad = (1 - frac * 0.68) * 1.95;
-    const count = t === tiers - 1 ? 4 : 6;
+    const y = h * (0.20 + frac * 0.72);
+    const rad = Math.max(0.55, (1 - frac * 0.74) * 2.15);
+    const count = t === tiers - 1 ? 3 : 6;
     for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + t * 0.45 + rng() * 0.18;
-      const card = new THREE.Mesh(new THREE.PlaneGeometry(rad * 1.25, rad * 1.45), boughMat);
-      card.position.set(Math.cos(a) * rad * 0.38, y, Math.sin(a) * rad * 0.38);
+      const a = (i / count) * Math.PI * 2 + t * 0.52 + rng() * 0.14;
+      const card = new THREE.Mesh(new THREE.PlaneGeometry(rad * 1.48, rad * 1.52), boughMat);
+      card.position.set(Math.cos(a) * rad * 0.28, y, Math.sin(a) * rad * 0.28);
       card.rotation.order = "YXZ";
       card.rotation.y = -a + Math.PI / 2;
-      card.rotation.x = 0.88 + frac * 0.12;
+      card.rotation.x = 0.68 + frac * 0.08;
       card.castShadow = true;
       card.receiveShadow = true;
       foliage.add(card);
-
-      if (snowy && i % 2 === 0) {
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(rad * 0.26, 7, 5), snowMat);
-        cap.scale.set(1.4, 0.32, 0.9);
-        cap.position.set(Math.cos(a) * rad * 0.5, y + 0.14, Math.sin(a) * rad * 0.5);
-        foliage.add(cap);
-      }
     }
+  }
+  // Pointed feathery crown cap so no flat bare trunk tip pokes out!
+  for (let c = 0; c < 3; c++) {
+    const tip = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.55), boughMat);
+    tip.position.y = h * 0.96;
+    tip.rotation.y = (c / 3) * Math.PI;
+    tip.castShadow = true;
+    foliage.add(tip);
   }
   g.add(foliage);
   if (swayList) {
@@ -235,19 +236,21 @@ export function makeFlowerBox(tex: TextureLibrary, width = 1.15, seed = 11): THR
 }
 
 export function makeBoulder(tex: TextureLibrary, radius = 0.65, seed = 21): THREE.Mesh {
-  const geo = new THREE.DodecahedronGeometry(radius, 1);
+  const geo = new THREE.IcosahedronGeometry(radius, 2);
   const rng = mulberry32(seed);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
-    const s = 0.84 + rng() * 0.28;
-    pos.setXYZ(i, pos.getX(i) * s, pos.getY(i) * s * 0.72, pos.getZ(i) * s);
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const n = 0.9 + 0.18 * Math.sin(x * 3.1 + seed) * Math.cos(z * 2.7 - seed) + (rng() - 0.5) * 0.06;
+    pos.setXYZ(i, x * n * 1.12, y * n * 0.68, z * n);
   }
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({
-    map: tex.stoneBlock.map,
-    bumpMap: tex.stoneBlock.bumpMap,
-    bumpScale: 0.08,
-    color: 0x868a84,
+    map: tex.rock.map,
+    bumpMap: tex.rock.bumpMap,
+    bumpScale: 0.06,
     roughness: 0.94,
   });
   const m = new THREE.Mesh(geo, mat);
@@ -481,11 +484,12 @@ export function makeSignPost(tex: TextureLibrary, text: string): THREE.Group {
   const stex = new THREE.CanvasTexture(c);
   stex.colorSpace = THREE.SRGBColorSpace;
   const board = new THREE.Mesh(
-    new THREE.BoxGeometry(1.05, 0.28, 0.06),
+    new THREE.BoxGeometry(1.18, 0.30, 0.06),
     new THREE.MeshStandardMaterial({ map: stex, roughness: 0.8 })
   );
-  board.position.set(0.32, 1.88, 0);
-  board.rotation.z = -0.04;
+  // Offset board cleanly clear of the vertical post so letters are NEVER blocked!
+  board.position.set(0.58, 1.92, 0.07);
+  board.rotation.z = -0.03;
   board.castShadow = true;
   g.add(board);
   return g;
@@ -518,7 +522,7 @@ export class FxSystem {
   private seeds: ParticleSeed[] = [];
   private footprints: THREE.Mesh[] = [];
 
-  constructor() {
+  constructor(tex?: TextureLibrary) {
     this.group = new THREE.Group();
     const rng = mulberry32(9900);
 
@@ -533,10 +537,10 @@ export class FxSystem {
       });
     }
 
-    // Rain streaks
+    // Fine translucent rain streaks (never thick chunky grey rods!)
     this.rainGroup = new THREE.Group();
-    const rGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.85, 4);
-    const rMat = new THREE.MeshBasicMaterial({ color: 0xbdd8f5, transparent: true, opacity: 0.52, depthWrite: false });
+    const rGeo = new THREE.CylinderGeometry(0.0038, 0.0038, 0.92, 4);
+    const rMat = new THREE.MeshBasicMaterial({ color: 0xcce4ff, transparent: true, opacity: 0.34, depthWrite: false });
     for (let i = 0; i < 140; i++) {
       const m = new THREE.Mesh(rGeo, rMat);
       m.rotation.z = 0.14;
@@ -622,15 +626,22 @@ export class FxSystem {
     }
     this.group.add(this.sparkleGroup);
 
-    // Flying silhouette birds / gulls
+    // Flying painted tapered bird / seagull wings
     this.birdGroup = new THREE.Group();
-    const bMat = new THREE.MeshBasicMaterial({ color: 0x262933, side: THREE.DoubleSide });
+    const bMat = new THREE.MeshBasicMaterial({
+      map: tex ? tex.birdWing : null,
+      color: 0xffffff,
+      transparent: Boolean(tex),
+      alphaTest: 0.25,
+      side: THREE.DoubleSide,
+    });
     for (let i = 0; i < 7; i++) {
       const bg = new THREE.Group();
-      const wl = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.12), bMat);
-      wl.position.x = -0.2;
-      const wr = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.12), bMat);
-      wr.position.x = 0.2;
+      const wl = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.24), bMat);
+      wl.scale.x = -1;
+      wl.position.x = -0.26;
+      const wr = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.24), bMat);
+      wr.position.x = 0.26;
       bg.add(wl, wr);
       bg.userData = { wl, wr, seed: i * 1.9 + 3 };
       this.birdGroup.add(bg);
@@ -665,7 +676,9 @@ export class FxSystem {
       for (let i = 0; i < this.rainDrops.length; i++) {
         const s = this.seeds[i];
         const y = 13.5 - ((t * 16.5 * s.sp + s.y) % 13.5);
-        this.rainDrops[i].position.set(center.x + s.x * 0.72 + ((t * 2.1 + s.ph) % 3) - 1.5, y, center.z + s.z * 0.72);
+        // Push drops slightly behind foreground lens so no giant streak crosses 20cm from camera
+        const rz = center.z + s.z * 0.72 - 1.5;
+        this.rainDrops[i].position.set(center.x + s.x * 0.72 + ((t * 2.1 + s.ph) % 3) - 1.5, y, rz);
       }
       for (let i = 0; i < this.splashRings.length; i++) {
         const s = this.seeds[i];

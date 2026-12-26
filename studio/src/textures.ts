@@ -60,8 +60,13 @@ export interface TextureLibrary {
   forestDirt: TexPair;
   snow: TexPair;
   bark: TexPair;
+  rock: TexPair;
+  puddleMask: THREE.CanvasTexture;
+  curtain: THREE.CanvasTexture;
+  birdWing: THREE.CanvasTexture;
   leafCluster: THREE.CanvasTexture;
   pineBough: THREE.CanvasTexture;
+  pineBoughSnow: THREE.CanvasTexture;
   grassTuft: THREE.CanvasTexture;
   fernFrond: THREE.CanvasTexture;
   rug: THREE.CanvasTexture;
@@ -491,33 +496,176 @@ function createLeafCluster(): THREE.CanvasTexture {
   return tex;
 }
 
-function createPineBough(): THREE.CanvasTexture {
+function createRockTex(seed: number): TexPair {
   const S = 256;
   const [c, ctx] = makeCanvas(S, S);
-  const rng = mulberry32(909);
+  const [bc, bctx] = makeCanvas(S, S);
+  const rng = mulberry32(seed);
+  ctx.fillStyle = "#6e726b";
+  ctx.fillRect(0, 0, S, S);
+  bctx.fillStyle = "#808080";
+  bctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 420; i++) {
+    const x = rng() * S;
+    const y = rng() * S;
+    const r = 6 + rng() * 24;
+    const k = rng();
+    ctx.fillStyle =
+      k < 0.35 ? "rgba(88,92,86,0.32)" : k < 0.7 ? "rgba(136,138,128,0.28)" : "rgba(82,110,64,0.24)";
+    ctx.beginPath();
+    ctx.ellipse(x, y, r, r * (0.55 + rng() * 0.45), rng() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+    const bv = k < 0.5 ? 72 : 182;
+    bctx.fillStyle = `rgba(${bv},${bv},${bv},0.28)`;
+    bctx.beginPath();
+    bctx.arc(x, y, r * 0.7, 0, Math.PI * 2);
+    bctx.fill();
+  }
+  return { map: finishTex(c, 1, 1, true), bumpMap: finishTex(bc, 1, 1, false) };
+}
+
+function createPuddleMask(seed: number): THREE.CanvasTexture {
+  const S = 256;
+  const [c, ctx] = makeCanvas(S, S);
+  const rng = mulberry32(seed);
+  ctx.clearRect(0, 0, S, S);
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, S, S);
+  // Organic multi-lobe soft feathered puddle shape
+  const lobes = 7;
+  for (let i = 0; i < lobes; i++) {
+    const a = (i / lobes) * Math.PI * 2 + rng() * 0.4;
+    const d = i === 0 ? 0 : 26 + rng() * 34;
+    const rx = 52 + rng() * 34;
+    const ry = 42 + rng() * 30;
+    const cx = S / 2 + Math.cos(a) * d;
+    const cy = S / 2 + Math.sin(a) * d;
+    const g = ctx.createRadialGradient(cx, cy, rx * 0.25, cx, cy, rx);
+    g.addColorStop(0, "rgba(255,255,255,0.95)");
+    g.addColorStop(0.7, "rgba(210,210,210,0.75)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, ry / rx);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.NoColorSpace;
+  return tex;
+}
+
+function createCurtainTex(): THREE.CanvasTexture {
+  const W = 256;
+  const H = 512;
+  const [c, ctx] = makeCanvas(W, H);
+  ctx.fillStyle = "#f2e4cc";
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 6; i++) {
+    const x0 = (i / 6) * W;
+    const cw = W / 6;
+    const g = ctx.createLinearGradient(x0, 0, x0 + cw, 0);
+    g.addColorStop(0, "#cbb699");
+    g.addColorStop(0.35, "#f8eedc");
+    g.addColorStop(0.75, "#e6d2b4");
+    g.addColorStop(1, "#bfa788");
+    ctx.fillStyle = g;
+    ctx.fillRect(x0, 0, cw, H);
+  }
+  // Soft woven linen cross-grain & subtle hem trim
+  ctx.fillStyle = "rgba(120,90,62,0.06)";
+  for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 2);
+  ctx.fillStyle = "#b84f42";
+  ctx.fillRect(0, H - 34, W, 12);
+  ctx.fillStyle = "#e8c47a";
+  ctx.fillRect(0, H - 20, W, 6);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createBirdWing(): THREE.CanvasTexture {
+  const S = 128;
+  const [c, ctx] = makeCanvas(S, S);
+  ctx.clearRect(0, 0, S, S);
+  ctx.fillStyle = "#2b303c";
+  ctx.beginPath();
+  ctx.moveTo(4, 68);
+  ctx.quadraticCurveTo(56, 26, 124, 62);
+  ctx.quadraticCurveTo(72, 68, 4, 82);
+  ctx.closePath();
+  ctx.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createPineBough(snowy = false): THREE.CanvasTexture {
+  const S = 256;
+  const [c, ctx] = makeCanvas(S, S);
+  const rng = mulberry32(snowy ? 919 : 909);
   ctx.clearRect(0, 0, S, S);
 
-  // Center woody stem
-  ctx.strokeStyle = "#3c2a1d";
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(S / 2, S - 14);
-  ctx.lineTo(S / 2, 22);
-  ctx.stroke();
-
-  for (let i = 0; i < 120; i++) {
-    const t = i / 120;
-    const y = S - 22 - t * (S - 44);
-    const spread = (1 - t * 0.8) * 96 + (rng() - 0.5) * 14;
-    const side = i % 2 === 0 ? 1 : -1;
-    const lgt = 0.72 + t * 0.35 + (rng() - 0.5) * 0.14;
-    ctx.strokeStyle = `rgb(${Math.round(34 * lgt)},${Math.round(92 * lgt)},${Math.round(54 * lgt)})`;
-    ctx.lineWidth = 3.2 + rng() * 1.6;
-    ctx.lineCap = "round";
+  // Full scalloped feathery evergreen spray (NO sparse spiky stick gaps!)
+  const layers = 8;
+  for (let l = 0; l < layers; l++) {
+    const f = l / (layers - 1);
+    const cy = S * (0.14 + f * 0.72);
+    const halfW = 36 + f * 84;
+    const g = ctx.createRadialGradient(S / 2, cy - 8, 8, S / 2, cy + 8, halfW);
+    g.addColorStop(0, snowy ? "#567d6a" : "#3a7846");
+    g.addColorStop(0.7, snowy ? "#2f5747" : "#245531");
+    g.addColorStop(1, "#183a22");
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(S / 2, y);
-    ctx.quadraticCurveTo(S / 2 + side * spread * 0.55, y - 6, S / 2 + side * spread, y + 10 + rng() * 10);
-    ctx.stroke();
+    ctx.moveTo(S / 2, cy - 32);
+    for (let s = 1; s <= 5; s++) {
+      const t = s / 5;
+      ctx.quadraticCurveTo(
+        S / 2 + halfW * t + (rng() - 0.5) * 10,
+        cy + t * 28 + (s % 2) * 8,
+        S / 2 + halfW * t * 0.85,
+        cy + 34 + t * 14
+      );
+    }
+    ctx.quadraticCurveTo(S / 2, cy + 58, S / 2 - halfW * 0.85, cy + 48);
+    for (let s = 5; s >= 1; s--) {
+      const t = s / 5;
+      ctx.quadraticCurveTo(
+        S / 2 - halfW * t - (rng() - 0.5) * 10,
+        cy + t * 28 + (s % 2) * 8,
+        S / 2 - halfW * (t - 0.16),
+        cy + (t - 0.1) * 12
+      );
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Fine painted needle highlights
+    for (let n = 0; n < 24; n++) {
+      const ang = (rng() - 0.5) * Math.PI * 0.9;
+      const len = 14 + rng() * (halfW * 0.52);
+      const sx = S / 2 + (rng() - 0.5) * 24;
+      const sy = cy + rng() * 14;
+      ctx.strokeStyle = snowy ? "rgba(182,216,210,0.45)" : "rgba(104,174,94,0.42)";
+      ctx.lineWidth = 2.8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + Math.sin(ang) * len, sy + Math.cos(ang) * len * 0.55);
+      ctx.stroke();
+    }
+
+    // Soft natural snow dusting right on upper bough ridges (no floating spheres!)
+    if (snowy && l % 2 === 0) {
+      ctx.fillStyle = "rgba(242,248,255,0.88)";
+      ctx.beginPath();
+      ctx.ellipse(S / 2, cy - 6, halfW * 0.58, 12 + f * 6, 0, Math.PI * 0.92, Math.PI * 2.08);
+      ctx.fill();
+    }
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -696,8 +844,13 @@ export function createTextureLibrary(): TextureLibrary {
     forestDirt: createForestDirt(505),
     snow: createSnow(606),
     bark: createBark(707),
+    rock: createRockTex(717),
+    puddleMask: createPuddleMask(727),
+    curtain: createCurtainTex(),
+    birdWing: createBirdWing(),
     leafCluster: createLeafCluster(),
-    pineBough: createPineBough(),
+    pineBough: createPineBough(false),
+    pineBoughSnow: createPineBough(true),
     grassTuft: createGrassTuft(),
     fernFrond: createFernFrond(),
     rug: createRug(),
