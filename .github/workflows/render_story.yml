@@ -1,4 +1,4 @@
-name: Render Story Movie (Puppeteer + FFmpeg, 20 shards, 30 fps)
+name: Render Story Movie (Remotion, 20 shards, 30 fps)
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: render-story-puppeteer-${{ github.ref }}
+  group: render-story-remotion-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -80,7 +80,7 @@ jobs:
           if-no-files-found: error
 
   render_shard:
-    name: Puppeteer shard ${{ matrix.shard }}
+    name: Remotion shard ${{ matrix.shard }}
     needs: audio
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -100,30 +100,38 @@ jobs:
         with:
           name: audio-pack
           path: work/
-      - name: Install Chromium libs & ffmpeg
+      - name: Copy timings into Remotion app
+        run: cp work/timings.json engines/remotion/src/timings.json
+      - name: Install Chromium libs
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq \
             ffmpeg fonts-dejavu-core libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 \
             libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 \
             libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 libgl1 || true
-      - name: Build studio bundle
-        working-directory: studio
-        run: |
-          pnpm install --no-frozen-lockfile
-          if [ "${{ matrix.shard }}" = "0" ]; then pnpm typecheck; fi
-          pnpm build
-          cp index.html dist/index.html
       - name: Render shard (${{ matrix.shard }}/20) @ 30 fps
-        working-directory: engines/puppeteer
+        working-directory: engines/remotion
+        env:
+          REMOTION_GL: swangle
+          SHARD: ${{ matrix.shard }}
         run: |
           pnpm install --no-frozen-lockfile
-          pnpm exec puppeteer browsers install chrome
-          node render.mjs --dist ../../studio/dist --timings ../../work/timings.json \
-            --shard "${{ matrix.shard }}" --shards 20 \
-            --out "../../shards/part_$(printf '%02d' '${{ matrix.shard }}').mp4"
+          if [ "$SHARD" = "0" ]; then pnpm typecheck; fi
+          pnpm exec remotion browser ensure
+          mkdir -p ../../shards
+          TOTAL=$(python3 -c "import json; print(json.load(open('src/timings.json'))['total_frames'])")
+          CHUNK=$(( (TOTAL + 19) / 20 ))
+          START=$(( SHARD * CHUNK ))
+          END=$(( START + CHUNK - 1 ))
+          if [ "$END" -ge "$TOTAL" ]; then END=$(( TOTAL - 1 )); fi
+          if [ "$START" -ge "$TOTAL" ]; then
+            echo "Shard $SHARD empty (TOTAL=$TOTAL)"
+            exit 0
+          fi
+          pnpm exec remotion render src/index.ts LanternStory "../../shards/part_$(printf '%02d' "$SHARD").mp4" \
+            --frames="${START}-${END}" --concurrency=1 --timeout=180000 --gl=swangle --codec=h264 --crf=19 --muted
       - uses: actions/upload-artifact@v4
         with:
-          name: puppeteer-shard-${{ matrix.shard }}
+          name: remotion-shard-${{ matrix.shard }}
           path: shards/part_*.mp4
           retention-days: 3
           if-no-files-found: ignore
@@ -152,7 +160,7 @@ jobs:
           path: work/
       - uses: actions/download-artifact@v4
         with:
-          pattern: puppeteer-shard-*
+          pattern: remotion-shard-*
           merge-multiple: true
           path: shards/
       - name: Concat, mux 48kHz audio, run QA & build contact sheet

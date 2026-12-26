@@ -1,0 +1,45 @@
+{
+  "id": "preview_showcase",
+  "title": "Lantern Story Studio",
+  "kicker": "4 WORLDS PROOF",
+  "premise": "Showcase of all 4 textured worlds, storybook characters, plants, shadows & props.",
+  "cast": {
+    "hero": {
+      "name": "Owen", "gender": "male", "build": "adult", "outfit": "coat", "hat": "flatcap",
+      "skin": "#ecc8aa", "hair": "#4a2e1e", "coat": "#2c4c7e", "accent": "#d49b3c", "pants": "#2a2f3d", "boots": "#221814",
+      "cap": "#1f375e", "scarf": "#c94238", "scarfTail": true, "buttons": "#e8c86a"
+    },
+    "partner": {
+      "name": "Mara", "gender": "female", "build": "adult", "outfit": "dress", "hat": "braids",
+      "skin": "#f4d2b4", "hair": "#6b3d24", "coat": "#9c4640", "accent": "#f0dfc0", "pants": "#3d342c", "boots": "#36251c",
+      "scarf": "#e8b85c", "scarfTail": true, "freckles": true
+    },
+    "third": {
+      "name": "Toby", "gender": "male", "build": "kid", "outfit": "sweater", "hat": "knit_hat",
+      "skin": "#f4d2b4", "hair": "#8c562c", "coat": "#3e6259", "accent": "#e8b85c", "pants": "#2d3533", "boots": "#221814",
+      "cap": "#c94238", "scarf": "#e8b85c"
+    }
+  },
+  "fps": 30,
+  "duration": 0.533,
+  "total_frames": 16,
+  "segments": [
+    { "id": "p1", "idx": 0, "act": 1, "world": "bridge_town", "light": "morning", "weather": "clear", "scene": "bridge_wide", "who": "duo", "actor": "hero", "hero_action": "idle", "partner_action": "idle", "hero_prop": "lantern", "partner_prop": "flower", "hero_expr": "soft_smile", "partner_expr": "smile", "third_expr": "grin", "mood": "warm", "rain": false, "thunder": false, "sfx": null, "text": "Morning bridge", "start": 0, "spoken_end": 1, "end": 1, "a": 0, "b": 1 },
+    { "id": "p2", "idx": 1, "act": 1, "world": "bridge_town", "light": "storm", "weather": "rain", "scene": "duo_bridge", "who": "duo", "actor": "hero", "hero_action": "idle", "partner_action": "idle", "hero_prop": "umbrella", "partner_prop": "book", "hero_expr": "determined", "partner_expr": "relief", "third_expr": "grin", "mood": "tense", "rain": true, "thunder": false, "sfx": null, "text": "Red umbrella storm", "start": 1, "spoken_end": 2, "end": 2, "a": 1, "b": 2 },
+    { "id": "p3", "idx": 2, "act": 1, "world": "bridge_town", "light": "storm", "weather": "rain", "scene": "bridge_run", "who": "hero", "actor": "hero", "hero_action": "run", "partner_action": "idle", "hero_prop": "lantern", "partner_prop": null, "hero_expr": "shock", "partner_expr": "smile", "third_expr": "grin", "mood": "tense", "rain": true, "thunder": false, "sfx": null, "text": "Running in rain", "start": 2, "spoken_end": 3, "end": 3, "a": 2, "b": 3 },
+    { "id": "p4", "idx": 3, "act": 1, "world": "bridge_town", "light": "golden", "weather": "petals", "scene": "swing_park", "who": "duo", "actor": "hero", "hero_action": "idle", "partner_action": "idle", "hero_prop": null, "partner_prop": null, "hero_expr": "laugh", "partner_expr": "laugh", "third_expr": "grin", "mood": "joy", "rain": false, "thunder": false, "sfx": null, "text": "Park swing petals", "start": 3, "spoken_end": 4, "end": 4, "a": 3, "b": 4 },
+    { "id": "p5", "idx": 4, "act": 1, "world": "bridge_town", "light": "dusk", "weather": "fog", "scene": "partner_alone", "who": "partner", "actor": "partner", "hero_action": "idle", "partner_action": "cry_sit", "hero_prop": null, "partner_prop": "letter", "hero_expr": "sad", "partner_expr": "cry", "third_expr": "grin", "mood": "sad", "rain": false, "thunder": false, "sfx": null, "text": "Mara alone", "start": 4, "spoken_end": 5, "end": 5, "a": 4, "b": 5 },
+    { "id": "p6", "idx": 5, "act": 1, "world": "bridge_town", "light": "dusk", "weather": "clear", "scene": "tower_balcony", "who": "hero", "actor": "hero", "hero_action": "idle", "partner_action": "idle", "hero_prop": "key", "partner_prop": null, "hero_expr": "soft_smile", "partner_expr": "smile", "third_expr": "grin", "mood": "gentle", "rain": false, "thunder": false, "sfx": null, "text": "Tower balcony", "start": 5, "spoken_end": 6, "end": 6, "a": 5, "b": 6 },
+    { "id": "p7", "idx": 6, "act": 1, "world": "bridge_town", "light": "golden", "weather": "clear", "scene": "river_view", "who": "duo", "actor": "hero", "hero_action": "idle", "partner_action": "idle", "hero_prop": "paper_boat", "partner_prop": "paper_boat", "hero_expr": "soft_smile", "partner_expr": "smile", "third_expr": "grin", "mood": "warm", "rain": false, "thunder": false, "sfx": null, "text": "River paper boats", "start": 6, "spoken_end": 7, "end": 7, "a": 6, "b": 7 },
+    { "id": "p8", "idx": 7, "act": 1, "world": "bridge_town", "light": "sunrise", "weather": "clear", "scene": "sunrise_wide", "who": "duo", "actor": "hero", "hero_action": "idle", "partner_action": "idle", "hero_prop": "lantern", "partner_prop": "gift_box", "hero_expr": "soft_smile", "partner_expr": "smile", "third_expr": "grin", "mood": "hope", "rain": false, "thunder": false, "sfx": null, "text": "Sunrise finale", "start": 7, "spoken_end": 8, "end": 8, "a": 7, "b": 8 },
+    { "id": "p9", "idx": 8, "act": 1, "world": "forest_trail", "light": "morning", "weather": "leaves", "scene": "forest_wide", "who": "duo", "actor": "hero", "hero_action": "idle", "partner_action": "idle", "hero_prop": "basket", "partner_prop": "flower", "hero_expr": "soft_smile", "partner_expr": "smile", "third_expr": "grin", "mood": "warm", "rain": false, "thunder": false, "sfx": null, "text": "Forest autumn leaves", "start": 8, "spoken_end": 9, "end": 9, "a": 8, "b": 9 },
+    { "id": "p10", "idx": 9, "act": 1, "world": "forest_trail", "light": "golden", "weather": "clear", "scene": "forest_walk", "who": "duo", "actor": "hero", "hero_action": "walk", "partner_action": "walk", "hero_prop": "book", "partner_prop": null, "hero_expr": "soft_smile", "partner_expr": "smile", "third_expr": "grin", "mood": "warm", "rain": false, "thunder": false, "sfx": null, "text": "Forest walk cycle", "start": 9, "spoken_end": 10, "end": 10, "a": 9, "b": 10 },
+    { "id": "p11", "idx": 10, "act": 1, "world": "forest_trail", "light": "day", "weather": "petals", "scene": "forest_pond", "who": "duo", "actor": "hero", "hero_action": "idle", "partner_action": "idle", "hero_prop": "paper_boat", "partner_prop": "teacup", "hero_expr": "soft_smile", "partner_expr": "smile", "third_expr": "grin", "mood": "warm", "rain": false, "thunder": false, "sfx": null, "text": "Forest pond", "start": 10, "spoken_end": 11, "end": 11, "a": 10, "b": 11 },
+    { "id": "p12", "idx": 11, "act": 1, "world": "forest_trail", "light": "golden", "weather": "leaves", "scene": "forest_log", "who": "duo", "actor": "hero", "hero_action": "sit", "partner_action": "sit", "hero_prop": "bread", "partner_prop": null, "hero_expr": "smile", "partner_expr": "soft_smile", "third_expr": "grin", "mood": "warm", "rain": false, "thunder": false, "sfx": null, "text": "Sitting on mossy log", "start": 11, "spoken_end": 12, "end": 12, "a": 11, "b": 12 },
+    { "id": "p13", "idx": 12, "act": 1, "world": "cozy_room", "light": "dusk", "weather": "rain", "scene": "room_wide", "who": "duo", "actor": "hero", "hero_action": "idle", "partner_action": "idle", "hero_prop": "teacup", "partner_prop": "letter", "hero_expr": "soft_smile", "partner_expr": "smile", "third_expr": "grin", "mood": "warm", "rain": true, "thunder": false, "sfx": null, "text": "Cozy cottage room", "start": 12, "spoken_end": 13, "end": 13, "a": 12, "b": 13 },
+    { "id": "p14", "idx": 13, "act": 1, "world": "cozy_room", "light": "storm", "weather": "snow", "scene": "hearth_side", "who": "duo", "actor": "hero", "hero_action": "shiver", "partner_action": "wave", "hero_prop": "teacup", "partner_prop": null, "hero_expr": "nervous", "partner_expr": "smile", "third_expr": "grin", "mood": "warm", "rain": false, "thunder": false, "sfx": null, "text": "Fireplace hearth", "start": 13, "spoken_end": 14, "end": 14, "a": 13, "b": 14 },
+    { "id": "p15", "idx": 14, "act": 1, "world": "harbor_street", "light": "snowy", "weather": "snow", "scene": "harbor_wide", "who": "duo", "actor": "hero", "hero_action": "idle", "partner_action": "idle", "hero_prop": "lantern", "partner_prop": "bread", "hero_expr": "soft_smile", "partner_expr": "smile", "third_expr": "grin", "mood": "warm", "rain": false, "thunder": false, "sfx": null, "text": "Snowy harbor lane", "start": 14, "spoken_end": 15, "end": 15, "a": 14, "b": 15 },
+    { "id": "p16", "idx": 15, "act": 1, "world": "harbor_street", "light": "golden", "weather": "clear", "scene": "pier_boat", "who": "duo", "actor": "hero", "hero_action": "handover", "partner_action": "idle", "hero_prop": "gift_box", "partner_prop": null, "hero_expr": "soft_smile", "partner_expr": "shock", "third_expr": "grin", "mood": "hope", "rain": false, "thunder": false, "sfx": null, "text": "Pier boat & lighthouse", "start": 15, "spoken_end": 16, "end": 16, "a": 15, "b": 16 }
+  ],
+  "words": []
+}
