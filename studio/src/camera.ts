@@ -248,10 +248,10 @@ export function planShot(seg: SegmentTiming, u: number, t: number): ShotPlan {
       break;
     }
     case "pier_boat":
-      camPos = [lerp(2.4, 3.6, e), 2.5 + brY, lerp(7.8, 6.6, e)];
-      lookAt = [7.4, 1.2, -3.5];
-      hero = { visible: true, x: 5.5, y: 0, z: -3.5, facing: 1 };
-      partner = { visible: true, x: 7.4, y: 0, z: -3.8, facing: -1 };
+      camPos = [lerp(2.6, 3.6, e), 2.55 + brY, lerp(8.0, 6.8, e)];
+      lookAt = [7.4, 1.0, -3.1];
+      hero = { visible: true, x: 6.1, y: 0, z: -3.9, facing: 1 };
+      partner = { visible: true, x: 7.9, y: 0, z: -3.9, facing: -1 };
       fov = 48;
       break;
     case "lighthouse_view":
